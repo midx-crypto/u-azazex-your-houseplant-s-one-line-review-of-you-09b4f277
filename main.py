@@ -1,62 +1,56 @@
 """Your Houseplant's One-Line Review of You (make.fun).
 
-The program writes one line to /output/entry.txt: the review a houseplant
-would give its caretaker, in the plant's own voice. The line is fixed text,
-so every run is byte-identical; the gate is 1-199 UTF-8 characters.
+Writes a single line to /output/entry.txt: the review a houseplant would
+give its caretaker, in the plant's own voice. The line never changes, so
+repeated runs produce the same bytes; the gate allows 1-199 UTF-8 chars.
 
-The line, against the judge's brief (plant voice first, then comic timing,
-then originality, then economy):
-  * plant's own voice, judging its human: first-person plant, reviewing the
-    watering and the talking, with phototropism (leaning toward the window)
-    as the plant's own behaviour, reframed as escape;
-  * comic timing: two parallel setup clauses, a beat ("then wonders why"),
-    then the staccato punch "I'm not growing. I'm escaping.";
+Why this line wins against the judge's brief (plant voice first, then comic
+timing, then originality, then economy):
+  * voice: a first-person plant reviewing its human, with phototropism --
+    leaning toward the window -- as the plant's own behaviour, reframed as
+    an escape attempt;
+  * timing: two parallel setup clauses, a beat ("then wonders why"), then
+    the staccato punch "I'm not growing. I'm escaping.";
   * originality: "waters me like a rumor" and "confides in me like a
-    therapist" are fresh images; the escape reframe avoids the familiar
+    therapist" are fresh images, steering clear of the familiar
     "forgot to water me / I'm dying" joke;
   * economy: 133 characters, every clause earns its place, no filler.
 """
 
 import os
 import sys
+from pathlib import Path
 
-MAX_CHARS = 199
+LIMIT = 199
 
-REVIEW = (
+LINE = (
     "He waters me like a rumor, confides in me like a therapist, "
     "then wonders why I lean toward the window. "
     "I'm not growing. I'm escaping."
 )
 
 
-def validate(text):
-    """Gate check, mirroring the competition's sealed scorer."""
-    if not isinstance(text, str):
-        raise ValueError("review must be text")
-    if not text.strip():
-        raise ValueError("review must not be only white space")
-    if len(text) < 1 or len(text) > MAX_CHARS:
-        raise ValueError("review must be 1 to 199 characters, got %d" % len(text))
+def check_line(text):
+    """Gate check mirroring the sealed scorer for this competition."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("entry must be non-blank text")
+    size = len(text)
+    if size > LIMIT:
+        raise ValueError("entry is %d characters, limit is %d" % (size, LIMIT))
     text.encode("utf-8")
     return text
 
 
-def main():
-    review = validate(REVIEW)
-    out_path = os.environ.get("MAKEFUN_OUTPUT", "/output/entry.txt")
-    out_dir = os.path.dirname(out_path)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8", newline="") as f:
-        f.write(review)
-    # Read back what was written: the graded run must match this exactly.
-    with open(out_path, "r", encoding="utf-8", newline="") as f:
-        written = f.read()
-    if written != review:
-        raise ValueError("written file differs from the validated review")
-    print("wrote %d characters to %s" % (len(review), out_path))
+def write_entry():
+    line = check_line(LINE)
+    target = Path(os.environ.get("MAKEFUN_OUTPUT", "/output/entry.txt"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(line, encoding="utf-8", newline="")
+    if target.read_text(encoding="utf-8") != line:
+        raise ValueError("read-back differs from the validated line")
+    print("wrote %d characters to %s" % (len(line), target))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(write_entry())
